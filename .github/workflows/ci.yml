@@ -9,7 +9,7 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: oven-sh/setup-bun@v2
         with:
@@ -45,13 +45,13 @@ jobs:
       DB_USERNAME: medusa
       DB_PASSWORD: medusa
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 26
       - run: bun install --frozen-lockfile --ignore-scripts
       # Boots a real Medusa app from this repo (medusa-config.ts) against a
       # mocked Packeta API — see integration-tests/.
