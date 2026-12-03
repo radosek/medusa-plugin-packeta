@@ -634,10 +634,12 @@ export function validatePacketaOptions(options: PacketaOptions): void {
 
 const CARRIER_FILTER_KEYS = ["countries", "types", "cod", "min_max_weight_kg", "eu_only", "exclude_ids"]
 
+const invalid = (field: string, msg: string) =>
+	new MedusaError(MedusaError.Types.INVALID_DATA, `Packeta \`carrier_filter${field}\` ${msg}`)
+const isList = (v: unknown, item: (x: unknown) => boolean) => Array.isArray(v) && v.every(item)
+
 function validateCarrierFilter(filter: unknown): void {
 	if (filter === undefined) return
-	const invalid = (field: string, msg: string) =>
-		new MedusaError(MedusaError.Types.INVALID_DATA, `Packeta \`carrier_filter${field}\` ${msg}`)
 	if (typeof filter !== "object" || filter === null || Array.isArray(filter)) {
 		throw invalid("", "must be an object.")
 	}
@@ -646,7 +648,6 @@ function validateCarrierFilter(filter: unknown): void {
 	if (unknown.length) {
 		throw invalid("", `has unknown keys: ${unknown.join(", ")}. Allowed: ${CARRIER_FILTER_KEYS.join(", ")}.`)
 	}
-	const isList = (v: unknown, item: (x: unknown) => boolean) => Array.isArray(v) && v.every(item)
 	if (
 		f.countries !== undefined &&
 		!isList(f.countries, (c) => typeof c === "string" && /^[a-z]{2}$/i.test(c))
