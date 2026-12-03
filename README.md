@@ -6,15 +6,7 @@
 
 [![npm](https://img.shields.io/npm/v/medusa-plugin-packeta.svg)](https://www.npmjs.com/package/medusa-plugin-packeta) [![CI](https://github.com/radosek/medusa-plugin-packeta/actions/workflows/ci.yml/badge.svg)](https://github.com/radosek/medusa-plugin-packeta/actions/workflows/ci.yml) [![license](https://img.shields.io/npm/l/medusa-plugin-packeta.svg)](LICENSE)
 
-This plugin is a [Packeta](https://www.packeta.com/) (Zásilkovna) fulfillment provider for **Medusa v2**. It supports these functions:
-
-- Pickup points: Z-Point, Z-BOX and pickup points of external carriers.
-- Home delivery through the Packeta carrier network in Europe.
-- Cash on delivery (COD).
-- Labels in PDF or ZPL, from Packeta or from the carrier.
-- Push tracking.
-- Returns through the Packeta claim assistant.
-- An admin UI and a helper for the storefront widget.
+This plugin is a [Packeta](https://www.packeta.com/) (Zásilkovna) fulfillment provider for **Medusa v2**. It supports pickup points, home delivery, cash on delivery, labels, push tracking and returns. It has an admin UI and a helper for the storefront widget.
 
 > **Disclaimer:** This plugin is an unofficial integration from the community. It is **not affiliated with, endorsed by, or maintained by Packeta s.r.o. / Zásilkovna s.r.o.** "Packeta", "Zásilkovna" and their logos are trademarks of their owners. This document uses them only to identify the service that the plugin connects to.
 
@@ -34,9 +26,7 @@ This plugin is a [Packeta](https://www.packeta.com/) (Zásilkovna) fulfillment p
 - **Tracking.** A signed push tracking webhook (`/hooks/packeta`) and a polling job as a fallback. The statuses mark the Medusa fulfillment as shipped or delivered.
 - **Cancel.** You can cancel a packet and its fulfillment before Packeta receives the packet.
 - **Returns.** A return creates a claim assistant packet with a drop-off password.
-- **Admin UI** (English and Czech).
-  - A card on the order page shows status, destination, COD and labels. It has the actions Refresh, Cancel and "Create packet". "Create packet" can split an order into more than one packet.
-  - The `/packeta` page shows all packets with filters, bulk label print and the integration health.
+- **Admin UI** (English and Czech). A card on the order page and a `/packeta` page. Refer to Admin.
 - **Storefront helper** `medusa-plugin-packeta/widget`. This helper wraps Packeta widget v6 and the home delivery widget. It has no dependencies. It returns the exact `data` that this provider expects.
 - No runtime dependencies (only fetch and `node:crypto`).
 
@@ -45,6 +35,8 @@ This plugin is a [Packeta](https://www.packeta.com/) (Zásilkovna) fulfillment p
 ```bash
 bun add medusa-plugin-packeta   # or npm / yarn / pnpm
 ```
+
+The plugin supports Medusa 2.x. Use the Node.js version that your Medusa release requires: Node.js 20.19 or later up to Medusa 2.21, Node.js 22.22 or later from Medusa 2.22. CI tests the plugin with Medusa 2.21.2 on Node.js 20 and with Medusa 2.23.2 on Node.js 26.
 
 ## Configure
 
@@ -60,6 +52,7 @@ const packeta = {
   // optional — see the table below
   // cod_payment_providers: ["pp_system_default"],
   // enabled_carriers: ["106", "131", "3060"],
+  // carrier_filter: { countries: ["cz", "sk"], cod: true },
   // label_format: "A6 on A6",
 }
 
@@ -107,7 +100,8 @@ The prices are flat Medusa prices. Packeta has no price API.
 | `packaging_weight_g` | no | `100` | The plugin adds this value (grams) to the sum of the line weights. |
 | `label_format` | no | `"A6 on A6"` | `A6 on A6`, `A7 on A7`, `A6 on A4`, `A7 on A4`, `105x35mm on A4`, `A8 on A8`. |
 | `expose_carriers` | no | `true` | Add one fulfillment option for each carrier in the feed. |
-| `enabled_carriers` | no | `"all"` | Carrier IDs to show (`["106", "3060"]`) or `"all"`. |
+| `enabled_carriers` | no | `"all"` | Carrier IDs to show (`["106", "3060"]`) or `"all"`. The plugin applies this list after `carrier_filter`. |
+| `carrier_filter` | no | — | Rules that remove carriers from the feed. Refer to Carrier filter. |
 | `feed_ttl_s` | no | `86400` | Time (seconds) that the plugin keeps the carrier feed in the cache. |
 | `validate_pickup_point` | no | `true` | Validate the selected pickup point with Packeta at checkout. |
 | `webhook_signing_key` | no | — | Signing key for push tracking. If this key is not set, the webhook sends 503. |
@@ -121,6 +115,23 @@ The prices are flat Medusa prices. Packeta has no price API.
 | `return_value_default` | no | `1` | Insured value for a return claim if the request has no value. |
 | `poll_status` / `poll_status_cron` / `poll_status_batch` / `poll_status_max_age_days` | no | `true` / `*/30 * * * *` / `100` / `60` | Status polling job. It is the fallback for push tracking. |
 | `base_url`, `feed_base_url`, `widget_validate_url` | no | Packeta production URLs | You can change these URLs for tests. |
+
+### Carrier filter
+
+`carrier_filter` removes carriers from the fulfillment options, from the home-delivery carrier selection and from `GET /store/packeta/carriers`. A carrier must agree with all the rules that you set.
+
+| Key | Type | A carrier stays if |
+|---|---|---|
+| `countries` | `string[]` | Its country is in the list (ISO alpha-2, for example `["cz", "sk"]`). |
+| `types` | `("hd" \| "pickup" \| "box")[]` | Its type is in the list. `hd` is home delivery. `box` is a pickup-point carrier with "box", "Paczkomat", "Paketomat", "automat" or "locker" in its name. All other pickup-point carriers are `pickup`. |
+| `cod` | `boolean` | `true`: it accepts cash on delivery. |
+| `eu_only` | `boolean` | `true`: it needs no customs declaration. |
+| `min_max_weight_kg` | `number` | Its maximum weight is this value (kg) or more. A carrier without a maximum weight in the feed stays. |
+| `exclude_ids` | `string[]` | Its ID is not in the list. |
+
+The rules apply at checkout too. The plugin refuses a carrier that the filter removes, also if the storefront sends its ID. For Packeta pickup points (Z-Point, Z-BOX), the plugin applies `countries` and `types` (a Z-BOX is `box`, a Z-Point is `pickup`).
+
+If `types` does not contain `hd`, the plugin does not show the "Packeta home delivery" option. If `types` contains neither `pickup` nor `box`, the plugin does not show the "Packeta pickup point" option. The plugin stops at startup if a key is unknown or a value has the wrong type.
 
 ### Environment
 
@@ -169,7 +180,7 @@ If you control the widget yourself, send `data` in this format. `pointToShipping
 { "address": { "street": "Vinohradská", "house_number": "1", "city": "Praha", "zip": "12000", "country": "cz" } }
 ```
 
-`GET /store/packeta/carriers?country=cz` returns the public carrier list (`id`, `name`, `country`, `pickup_points`, `disallows_cod`, `requires_size`, `max_weight`) and `home_delivery_carrier_id`. Use it for the `vendors` filters of the widget. For a procedure with the Next.js starter, refer to [`docs/storefront-nextjs.md`](docs/storefront-nextjs.md).
+`GET /store/packeta/carriers?country=cz` returns the public carrier list (`id`, `name`, `country`, `pickup_points`, `disallows_cod`, `requires_size`, `max_weight`) and `home_delivery_carrier_id`. Use it for the `vendors` filters of the widget. The configured `carrier_filter` applies to this list. Add `type=hd,pickup,box` or `cod=1` to remove more carriers. An unknown `type` value gives 400. For a procedure with the Next.js starter, refer to [`docs/storefront-nextjs.md`](docs/storefront-nextjs.md).
 
 ## Admin
 
@@ -193,7 +204,7 @@ If you control the widget yourself, send `data` in this format. `pointToShipping
 | `POST /admin/packeta/packets/:id/refresh` | Pull the status from Packeta |
 | `POST /admin/packeta/packets/:id/cancel` | Cancel the packet at Packeta and the Medusa fulfillment |
 | `POST /admin/packeta/orders/:id/packet` | `{ items?, cod?, cod_amount?, weight_kg?, note?, deliver_on?, adult_content?, size?, number? }` |
-| `GET /admin/packeta/carriers` | Carrier feed (`?country= ?refresh=1`) |
+| `GET /admin/packeta/carriers` | Carrier feed (`?country= ?refresh=1`). `enabled` is `true` for each carrier that is a fulfillment option. |
 | `GET /admin/packeta/health` | Status of the credentials, the feed and the webhook |
 
 ## How it works

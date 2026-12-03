@@ -15,6 +15,11 @@ jobs:
         with:
           bun-version: latest
 
+      # The dev dependencies use the latest Medusa, which needs Node.js 22.22 or later.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
       # `prepare` installs git hooks, which CI has no use for.
       - run: bun install --frozen-lockfile --ignore-scripts
 
@@ -55,4 +60,48 @@ jobs:
       - run: bun install --frozen-lockfile --ignore-scripts
       # Boots a real Medusa app from this repo (medusa-config.ts) against a
       # mocked Packeta API — see integration-tests/.
+      - run: bun run test:integration
+
+  # Peer deps are `2.x` and engines allow Node 20.19, so older stores must keep
+  # working: run the suites against the oldest tested Medusa on Node 20.
+  compat:
+    name: Medusa 2.21.2 on Node 20
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: medusa
+          POSTGRES_PASSWORD: medusa
+          POSTGRES_DB: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U medusa"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DB_HOST: localhost
+      DB_PORT: 5432
+      DB_USERNAME: medusa
+      DB_PASSWORD: medusa
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "20.19"
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - name: Pin the Medusa 2.21.2 dependency set
+        run: >-
+          bun add -d --ignore-scripts
+          @medusajs/admin-sdk@2.21.2 @medusajs/cli@2.21.2 @medusajs/framework@2.21.2
+          @medusajs/icons@2.21.2 @medusajs/medusa@2.21.2 @medusajs/test-utils@2.21.2
+          @medusajs/ui@4.2.6 react@18.3.1 react-dom@18.3.1 @types/react@^18 @types/react-dom@^18 vite@^5
+          @mikro-orm/cli@6.6.14 @mikro-orm/core@6.6.14 @mikro-orm/knex@6.6.14
+          @mikro-orm/migrations@6.6.14 @mikro-orm/postgresql@6.6.14
+      - run: node --version && bun run test
+      - run: bun run build
       - run: bun run test:integration

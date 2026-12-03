@@ -1,5 +1,5 @@
 import { Button, Checkbox, Drawer, Heading, Input, Label, Switch, Text, Textarea, toast } from "@medusajs/ui"
-import { useMemo, useState } from "react"
+import { useId, useMemo, useState } from "react"
 import { createPacketForOrder, type AdminPacket, type CreatePacketBody } from "../lib/api"
 import { t } from "../lib/i18n"
 
@@ -35,6 +35,7 @@ export function CreatePacketDrawer({
 	onCreated,
 	trigger,
 }: Props) {
+	const helpId = useId()
 	const [open, setOpen] = useState(false)
 	const [cod, setCod] = useState(codFlagged)
 	const [codAmount, setCodAmount] = useState<string>(orderTotal != null ? String(orderTotal) : "")
@@ -83,12 +84,14 @@ export function CreatePacketDrawer({
 	return (
 		<Drawer open={open} onOpenChange={setOpen}>
 			<Drawer.Trigger asChild>{trigger}</Drawer.Trigger>
-			<Drawer.Content>
+			<Drawer.Content aria-describedby={helpId}>
 				<Drawer.Header>
-					<Heading>{t("create_packet_title")}</Heading>
+					<Drawer.Title asChild>
+						<Heading>{t("create_packet_title")}</Heading>
+					</Drawer.Title>
 				</Drawer.Header>
 				<Drawer.Body className="flex flex-col gap-y-6 overflow-y-auto">
-					<Text size="small" className="text-ui-fg-subtle">
+					<Text id={helpId} size="small" className="text-ui-fg-subtle">
 						{t("create_packet_help")}
 					</Text>
 
