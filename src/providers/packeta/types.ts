@@ -104,7 +104,7 @@ export interface PacketaCarrierFilter {
 	/**
 	 * Delivery types. "hd" carriers have no pickup points; pickup-point
 	 * carriers are "box" when their name matches the box heuristic
-	 * (`/box|paczkomat|automat|locker/i`), otherwise "pickup".
+	 * (`/box|paczkomat|paketomat|automat|locker/i`), otherwise "pickup".
 	 */
 	types?: PacketaCarrierType[]
 	/** true = only carriers that accept COD (`disallowsCod` false). */

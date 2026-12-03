@@ -77,7 +77,7 @@ export class PacketaFeed {
 	}
 }
 
-const BOX_NAME = /\bbox\b|paczkomat|automat|locker/i
+const BOX_NAME = /box|paczkomat|paketomat|automat|locker/i
 
 /**
  * The feed has `pickupPoints` but no explicit delivery type. "hd" means no
@@ -103,7 +103,10 @@ export function applyCarrierFilter(
 		if (filter.types?.length && !filter.types.includes(carrierType(c))) return false
 		if (filter.cod && c.disallowsCod) return false
 		if (filter.eu_only && c.customsDeclarations) return false
-		if (filter.min_max_weight_kg !== undefined && c.maxWeight < filter.min_max_weight_kg) return false
+		// The feed gives maxWeight 0 when the carrier states no limit.
+		if (filter.min_max_weight_kg !== undefined && c.maxWeight > 0 && c.maxWeight < filter.min_max_weight_kg) {
+			return false
+		}
 		return true
 	})
 }

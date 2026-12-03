@@ -39,6 +39,9 @@ describe("carrierType", () => {
 		expect(carrierType(list[2])).toBe("box")
 		expect(carrierType(list[3])).toBe("pickup")
 		expect(carrierType(carrier({ pickupPoints: true, name: "Foo Locker" }))).toBe("box")
+		expect(carrierType(carrier({ pickupPoints: true, name: "RO Sameday Easybox" }))).toBe("box")
+		expect(carrierType(carrier({ pickupPoints: true, name: "SK Paketomat" }))).toBe("box")
+		expect(carrierType(carrier({ pickupPoints: true, name: "DE Hermes PP" }))).toBe("pickup")
 	})
 })
 
@@ -72,6 +75,10 @@ describe("applyCarrierFilter", () => {
 			"3060",
 			"4",
 		])
+	})
+
+	it("keeps carriers without a stated maximum weight", () => {
+		expect(applyCarrierFilter([carrier({ id: "7", maxWeight: 0 })], { min_max_weight_kg: 5 })).toHaveLength(1)
 	})
 
 	it("applies exclude_ids last and combines criteria", () => {

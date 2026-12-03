@@ -62,7 +62,7 @@ convention is `<CC> <name> HD|PP|Box`, but real names do not always follow it
 ```ts
 function carrierType(c: PacketaCarrier): "hd" | "box" | "pickup" {
   if (!c.pickupPoints) return "hd"
-  return /\bbox\b|paczkomat|automat|locker/i.test(c.name) ? "box" : "pickup"
+  return /box|paczkomat|paketomat|automat|locker/i.test(c.name) ? "box" : "pickup"
 }
 ```
 

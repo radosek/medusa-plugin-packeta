@@ -36,7 +36,7 @@ This plugin is a [Packeta](https://www.packeta.com/) (Zásilkovna) fulfillment p
 bun add medusa-plugin-packeta   # or npm / yarn / pnpm
 ```
 
-The plugin supports Medusa 2.x and Node.js 20.19 or later. It is tested with Medusa 2.21.2 (Node.js 20) and Medusa 2.23.2 (Node.js 26).
+The plugin supports Medusa 2.x. Use the Node.js version that your Medusa release requires: Node.js 20.19 or later up to Medusa 2.21, Node.js 22.22 or later from Medusa 2.22. CI tests the plugin with Medusa 2.21.2 on Node.js 20 and with Medusa 2.23.2 on Node.js 26.
 
 ## Configure
 
@@ -123,10 +123,10 @@ The prices are flat Medusa prices. Packeta has no price API.
 | Key | Type | A carrier stays if |
 |---|---|---|
 | `countries` | `string[]` | Its country is in the list (ISO alpha-2, for example `["cz", "sk"]`). |
-| `types` | `("hd" \| "pickup" \| "box")[]` | Its type is in the list. `hd` is home delivery. `box` is a pickup-point carrier with the word "Box" or "Paczkomat", "automat" or "locker" in its name. All other pickup-point carriers are `pickup`. |
+| `types` | `("hd" \| "pickup" \| "box")[]` | Its type is in the list. `hd` is home delivery. `box` is a pickup-point carrier with "box", "Paczkomat", "Paketomat", "automat" or "locker" in its name. All other pickup-point carriers are `pickup`. |
 | `cod` | `boolean` | `true`: it accepts cash on delivery. |
 | `eu_only` | `boolean` | `true`: it needs no customs declaration. |
-| `min_max_weight_kg` | `number` | Its maximum weight is this value (kg) or more. |
+| `min_max_weight_kg` | `number` | Its maximum weight is this value (kg) or more. A carrier without a maximum weight in the feed stays. |
 | `exclude_ids` | `string[]` | Its ID is not in the list. |
 
 If `types` does not contain `hd`, the plugin does not show the "Packeta home delivery" option. The plugin stops at startup if a key is unknown or a value has the wrong type.

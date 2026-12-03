@@ -39,7 +39,11 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
 			requires_email: c.requiresEmail,
 			max_weight: c.maxWeight,
 		}))
-	const hd = country ? await packeta.getFeed().homeDeliveryCarrier(country, filter) : undefined
+	const hdAllowed = !types.length || types.includes("hd")
+	const hd =
+		country && hdAllowed
+			? await packeta.getFeed().homeDeliveryCarrier(country, { ...filter, cod: filter?.cod || cod })
+			: undefined
 	res.setHeader("Cache-Control", "public, max-age=3600")
 	res.json({ carriers, home_delivery_carrier_id: hd?.id ?? null })
 }

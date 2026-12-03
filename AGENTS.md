@@ -4,6 +4,8 @@
 
 ## Commands
 
+Use Node.js 22.22 or later for development (the dev dependencies use the latest Medusa). `engines` describes the stores that install the plugin, not the development setup.
+
 ```bash
 bun install
 bun run check              # format:check + lint + typecheck + unit tests (CI runs this)
@@ -32,7 +34,7 @@ scripts/dev-install.sh <medusa-app>   # build, pack and install into a local app
 - Server code imports through `#src/*`, not deep relative paths.
 - Validate every provider option in `validatePacketaOptions`; reject unknown keys and wrong types instead of ignoring them.
 - No runtime dependencies. Use `fetch` and `node:crypto`.
-- Documentation (README, CHANGELOG, docs/) is written in ASD-STE100 Simplified Technical English: short sentences, active voice, one instruction per sentence.
+- User documentation (README, CHANGELOG, `docs/*.md`) is written in ASD-STE100 Simplified Technical English: short sentences, active voice, one instruction per sentence. Design records in `docs/superpowers/specs/` are exempt.
 - Every user-visible change gets a CHANGELOG entry under the next version.
 - Release: branch `release/x.y.z`, PR to `main`, CI green, merge, then `npm publish` from `main`.
 - Packeta has no sandbox. Never run `smoke` with production credentials unless asked; test packets are free until consigned, cancel them.

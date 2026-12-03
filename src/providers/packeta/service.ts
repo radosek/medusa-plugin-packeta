@@ -12,7 +12,7 @@ import type {
 	ValidateFulfillmentDataContext,
 } from "@medusajs/framework/types"
 import { PacketaClient, PacketaError } from "./lib/client"
-import { exposedCarriers, PacketaFeed } from "./lib/feed"
+import { applyCarrierFilter, exposedCarriers, PacketaFeed } from "./lib/feed"
 import { buildPacketAttributes, currencyForCountry, round2, trackingUrl } from "./lib/packet"
 import { validatePickupPoint } from "./lib/widget-validate"
 import {
@@ -159,7 +159,9 @@ class PacketaProviderService extends AbstractFulfillmentProviderService {
 
 		// Home delivery
 		let carrierId = carrierOption?.id ?? (input.carrier_id ? String(input.carrier_id) : undefined)
-		if (!carrierId) {
+		if (carrierId) {
+			await this.assertCarrierAllowed(carrierId)
+		} else {
 			if (!country) {
 				throw new MedusaError(
 					MedusaError.Types.INVALID_DATA,
@@ -218,6 +220,7 @@ class PacketaProviderService extends AbstractFulfillmentProviderService {
 				)
 			}
 		}
+		if (external && carrierId) await this.assertCarrierAllowed(carrierId)
 
 		let point: PacketaPointSnapshot = {
 			...snap,
@@ -274,6 +277,23 @@ class PacketaProviderService extends AbstractFulfillmentProviderService {
 		if (optionId === OPTION_HOME_DELIVERY) return "hd"
 		if (carrier) return carrier.pickupPoints ? "pickup" : "hd"
 		throw new MedusaError(MedusaError.Types.INVALID_DATA, `Unknown Packeta fulfillment option "${optionId}".`)
+	}
+
+	/**
+	 * A carrier that `carrier_filter` removes is refused even if the storefront
+	 * names it or an older shipping option still points to it. Unknown carriers
+	 * and an unavailable feed keep the previous behavior.
+	 */
+	private async assertCarrierAllowed(carrierId: string): Promise<void> {
+		const filter = this.options_.carrier_filter
+		if (!filter) return
+		const carrier = await this.feed_.carrier(carrierId).catch(() => undefined)
+		if (carrier && !applyCarrierFilter([carrier], filter).length) {
+			throw new MedusaError(
+				MedusaError.Types.INVALID_DATA,
+				`Packeta carrier ${carrier.name} (${carrier.id}) is not allowed by the carrier_filter option.`,
+			)
+		}
 	}
 
 	private async carrierFromOption(optionData: Record<string, unknown>): Promise<PacketaCarrier | undefined> {

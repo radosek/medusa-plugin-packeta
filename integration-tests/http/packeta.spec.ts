@@ -89,6 +89,11 @@ medusaIntegrationTestRunner({
 			expect(await ids("type=box")).toEqual(["3060"])
 			expect(await ids("type=hd,pickup")).toEqual(["106", "131"])
 			expect(await ids("cod=1")).toEqual(["106", "131"])
+			const hd = async (query: string) =>
+				(await api.get(`/store/packeta/carriers?country=cz&${query}`, store.storeHeaders)).data
+					.home_delivery_carrier_id
+			expect(await hd("type=box")).toBeNull()
+			expect(await hd("type=hd&cod=1")).toBe("106")
 			const bad = await api
 				.get("/store/packeta/carriers?type=drone", store.storeHeaders)
 				.catch((e: { response: { status: number; data: { message: string } } }) => e.response)
