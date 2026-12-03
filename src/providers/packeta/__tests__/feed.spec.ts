@@ -1,4 +1,4 @@
-import { applyCarrierFilter, carrierType } from "../lib/feed"
+import { applyCarrierFilter, carrierType, exposedCarriers, parseCarrierTypes } from "../lib/feed"
 import type { PacketaCarrier } from "../types"
 
 const carrier = (over: Partial<PacketaCarrier>): PacketaCarrier => ({
@@ -81,5 +81,36 @@ describe("applyCarrierFilter", () => {
 		expect(
 			applyCarrierFilter(list, { types: ["hd"], cod: true, exclude_ids: ["131"] }).map((c) => c.id),
 		).toEqual(["106", "4"])
+	})
+})
+
+describe("exposedCarriers", () => {
+	const opts = { expose_carriers: true, enabled_carriers: "all" as const, carrier_filter: undefined }
+
+	it("returns nothing when expose_carriers is off", () => {
+		expect(exposedCarriers(list, { ...opts, expose_carriers: false })).toEqual([])
+	})
+
+	it("drops unavailable carriers and applies the filter before the whitelist", () => {
+		const withOff = [...list, carrier({ id: "999", available: false })]
+		expect(exposedCarriers(withOff, opts).map((c) => c.id)).toEqual(["106", "131", "3060", "4500", "4"])
+		expect(
+			exposedCarriers(list, {
+				...opts,
+				carrier_filter: { countries: ["cz"] },
+				enabled_carriers: ["4500", "3060"],
+			}).map((c) => c.id),
+		).toEqual(["4500"])
+	})
+})
+
+describe("parseCarrierTypes", () => {
+	it("splits, trims and lowercases the query value", () => {
+		expect(parseCarrierTypes(" HD, box ,")).toEqual({ types: ["hd", "box"], invalid: [] })
+		expect(parseCarrierTypes("")).toEqual({ types: [], invalid: [] })
+	})
+
+	it("returns unknown values separately", () => {
+		expect(parseCarrierTypes("pickup,drone")).toEqual({ types: ["pickup"], invalid: ["drone"] })
 	})
 })

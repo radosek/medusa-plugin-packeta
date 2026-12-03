@@ -90,7 +90,9 @@ export type PacketaLabelFormat =
 
 export type PacketaZplDpi = 203 | 300
 
-export type PacketaCarrierType = "hd" | "pickup" | "box"
+export const PACKETA_CARRIER_TYPES = ["hd", "pickup", "box"] as const
+
+export type PacketaCarrierType = (typeof PACKETA_CARRIER_TYPES)[number]
 
 /**
  * Declarative filter over the live carrier feed. Applied before

@@ -191,7 +191,7 @@ describe("PacketaProviderService", () => {
 			])
 			expect(
 				(await service({ carrier_filter: { types: ["box"] } }).getFulfillmentOptions()).map((o) => o.id),
-			).toEqual(["packeta-pickup", "packeta-home-delivery", "packeta-return", "packeta-carrier-3060"])
+			).toEqual(["packeta-pickup", "packeta-return", "packeta-carrier-3060"])
 			// enabled_carriers narrows the filtered set further.
 			expect(
 				(
@@ -201,6 +201,63 @@ describe("PacketaProviderService", () => {
 					}).getFulfillmentOptions()
 				).map((o) => o.id),
 			).toEqual(["packeta-pickup", "packeta-home-delivery", "packeta-return", "packeta-carrier-3060"])
+		})
+
+		it("hides home delivery when carrier_filter.types excludes hd", async () => {
+			expect(
+				(await service({ carrier_filter: { types: ["pickup", "box"] } }).getFulfillmentOptions()).map(
+					(o) => o.id,
+				),
+			).toEqual(["packeta-pickup", "packeta-return", "packeta-carrier-3060"])
+			expect(
+				(
+					await service({
+						carrier_filter: { types: ["box"] },
+						expose_carriers: false,
+					}).getFulfillmentOptions()
+				).map((o) => o.id),
+			).toEqual(["packeta-pickup", "packeta-return"])
+		})
+
+		it.each([
+			[{ countries: "cz" }, /carrier_filter\.countries/],
+			[{ countries: ["cze"] }, /carrier_filter\.countries/],
+			[{ types: ["pudo"] }, /carrier_filter\.types/],
+			[{ exclude_ids: "106" }, /carrier_filter\.exclude_ids/],
+			[{ exclude_ids: [106] }, /carrier_filter\.exclude_ids/],
+			[{ cod: "false" }, /carrier_filter\.cod/],
+			[{ eu_only: 1 }, /carrier_filter\.eu_only/],
+			[{ min_max_weight_kg: "10" }, /carrier_filter\.min_max_weight_kg/],
+			[{ min_max_weight_kg: 0 }, /carrier_filter\.min_max_weight_kg/],
+			[{ contries: ["cz"] }, /unknown keys: contries/],
+			[["cz"], /carrier_filter` must be an object/],
+		])("rejects carrier_filter %j", (carrier_filter, message) => {
+			expect(() =>
+				PacketaProviderService.validateOptions({
+					api_password: PW,
+					api_key: KEY,
+					eshop: "s",
+					carrier_filter: carrier_filter as never,
+				}),
+			).toThrow(message)
+		})
+
+		it("accepts a complete carrier_filter", () => {
+			expect(() =>
+				PacketaProviderService.validateOptions({
+					api_password: PW,
+					api_key: KEY,
+					eshop: "s",
+					carrier_filter: {
+						countries: ["CZ", "sk"],
+						types: ["hd", "pickup", "box"],
+						cod: false,
+						eu_only: true,
+						min_max_weight_kg: 10,
+						exclude_ids: ["3060"],
+					},
+				}),
+			).not.toThrow()
 		})
 
 		it("rejects malformed carrier_filter values", () => {

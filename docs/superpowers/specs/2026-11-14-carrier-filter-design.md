@@ -79,18 +79,23 @@ through the other types.
   `carrierType`. `homeDeliveryCarrier(country, filter)` takes an optional
   second argument and filters before picking — so a `cod`/`eu_only` filter is
   respected by the auto-pick as well.
-- `service.ts` `getFulfillmentOptions()`: `applyCarrierFilter` between the
-  `available` check and the `enabled_carriers` whitelist.
+- `lib/feed.ts` `exposedCarriers(carriers, options)`: `expose_carriers`, then
+  `applyCarrierFilter`, then the `available` check and the `enabled_carriers`
+  whitelist. `getFulfillmentOptions()` and the admin carriers route share it.
+- `service.ts` `getFulfillmentOptions()`: omit the static
+  `packeta-home-delivery` option when `types` is set without `"hd"` — the
+  auto-pick would have no carrier and checkout would fail.
 - `service.ts` `validateFulfillmentData()`: pass `options_.carrier_filter` to
   `homeDeliveryCarrier`.
-- `service.ts` `validatePacketaOptions()`: validate `types` values are in
-  `{"hd","pickup","box"}` and `countries` is a string array when present.
+- `service.ts` `validatePacketaOptions()`: validate every filter key and
+  reject unknown keys (a typo would silently disable the filter). Booleans must
+  be booleans, so an env string like `"false"` cannot turn `cod` on.
 - `api/store/packeta/carriers/route.ts`: apply the configured filter first,
-  then query overrides `type` (comma list), `cod` (`1`/`true`), keeping the
-  existing `country` param.
+  then query overrides `type` (comma list, unknown value → 400), `cod`
+  (`1`/`true`), keeping the existing `country` param.
 - `api/admin/packeta/carriers/route.ts`: keep returning the full feed; add
-  `enabled: boolean` per carrier = passes `carrier_filter` (and
-  `enabled_carriers` whitelist), so an admin UI can mark the effective set.
+  `enabled: boolean` per carrier = exposed as a fulfillment option
+  (`exposedCarriers`), so an admin UI can mark the effective set.
 - README: option-table row for `carrier_filter`, store-endpoint query params.
 - Tests: unit tests for `applyCarrierFilter`/`carrierType` in
   `lib/__tests__`-style spec next to the existing ones; service spec for the

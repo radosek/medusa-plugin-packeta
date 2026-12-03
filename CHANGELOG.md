@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.3
+
+- **Carrier filter.** The new `carrier_filter` option removes carriers by country, type (`hd`, `pickup`, `box`), cash on delivery, customs, maximum weight and ID. The filter applies to the fulfillment options, to the home-delivery carrier selection and to `GET /store/packeta/carriers`. The plugin applies `enabled_carriers` after the filter. Contribution by @Devority (#3).
+  - If `types` does not contain `hd`, the plugin does not show the "Packeta home delivery" option.
+  - The plugin validates all filter keys at startup. An unknown key or a value with the wrong type stops the startup with an error.
+- **Store carriers.** `GET /store/packeta/carriers` accepts `type=hd,pickup,box` and `cod=1`. An unknown `type` value gives 400.
+- **Admin carriers.** `GET /admin/packeta/carriers` adds `enabled` to each carrier. `enabled` is `true` if the carrier is a fulfillment option.
+- **Admin.** The "Create packet" drawer has a title and a description for screen readers.
+- **Tests.** The plugin is tested with Medusa 2.23.2 (Node 26) and with Medusa 2.21.2 (Node 20). The peer dependencies did not change.
+
 ## 0.1.2
 
 - **Packet weight.** If a variant has no weight, the plugin uses the product weight. The "Create packet" workflow loads `items.variant.product.weight` and sends the calculated weight to the provider. Medusa's `createOrderFulfillmentWorkflow` loads only `variant.weight`.

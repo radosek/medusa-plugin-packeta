@@ -108,8 +108,8 @@ The prices are flat Medusa prices. Packeta has no price API.
 | `packaging_weight_g` | no | `100` | The plugin adds this value (grams) to the sum of the line weights. |
 | `label_format` | no | `"A6 on A6"` | `A6 on A6`, `A7 on A7`, `A6 on A4`, `A7 on A4`, `105x35mm on A4`, `A8 on A8`. |
 | `expose_carriers` | no | `true` | Add one fulfillment option for each carrier in the feed. |
-| `enabled_carriers` | no | `"all"` | Carrier IDs to show (`["106", "3060"]`) or `"all"`. Applied after `carrier_filter`. |
-| `carrier_filter` | no | — | Narrow the carrier set: `{ countries, types, cod, min_max_weight_kg, eu_only, exclude_ids }`. `types` is a list of `"hd"`, `"pickup"`, `"box"`; `cod: true` keeps COD carriers only; `eu_only: true` keeps carriers without customs declarations. |
+| `enabled_carriers` | no | `"all"` | Carrier IDs to show (`["106", "3060"]`) or `"all"`. The plugin applies this list after `carrier_filter`. |
+| `carrier_filter` | no | — | Rules that remove carriers from the feed. Refer to Carrier filter. |
 | `feed_ttl_s` | no | `86400` | Time (seconds) that the plugin keeps the carrier feed in the cache. |
 | `validate_pickup_point` | no | `true` | Validate the selected pickup point with Packeta at checkout. |
 | `webhook_signing_key` | no | — | Signing key for push tracking. If this key is not set, the webhook sends 503. |
@@ -123,6 +123,21 @@ The prices are flat Medusa prices. Packeta has no price API.
 | `return_value_default` | no | `1` | Insured value for a return claim if the request has no value. |
 | `poll_status` / `poll_status_cron` / `poll_status_batch` / `poll_status_max_age_days` | no | `true` / `*/30 * * * *` / `100` / `60` | Status polling job. It is the fallback for push tracking. |
 | `base_url`, `feed_base_url`, `widget_validate_url` | no | Packeta production URLs | You can change these URLs for tests. |
+
+### Carrier filter
+
+`carrier_filter` removes carriers from the fulfillment options, from the home-delivery carrier selection and from `GET /store/packeta/carriers`. A carrier must agree with all the rules that you set.
+
+| Key | Type | A carrier stays if |
+|---|---|---|
+| `countries` | `string[]` | Its country is in the list (ISO alpha-2, for example `["cz", "sk"]`). |
+| `types` | `("hd" \| "pickup" \| "box")[]` | Its type is in the list. `hd` is home delivery. `box` is a pickup-point carrier with the word "Box" or "Paczkomat", "automat" or "locker" in its name. All other pickup-point carriers are `pickup`. |
+| `cod` | `boolean` | `true`: it accepts cash on delivery. |
+| `eu_only` | `boolean` | `true`: it needs no customs declaration. |
+| `min_max_weight_kg` | `number` | Its maximum weight is this value (kg) or more. |
+| `exclude_ids` | `string[]` | Its ID is not in the list. |
+
+If `types` does not contain `hd`, the plugin does not show the "Packeta home delivery" option. The plugin stops at startup if a key is unknown or a value has the wrong type.
 
 ### Environment
 
@@ -171,7 +186,7 @@ If you control the widget yourself, send `data` in this format. `pointToShipping
 { "address": { "street": "Vinohradská", "house_number": "1", "city": "Praha", "zip": "12000", "country": "cz" } }
 ```
 
-`GET /store/packeta/carriers?country=cz` returns the public carrier list (`id`, `name`, `country`, `pickup_points`, `disallows_cod`, `requires_size`, `max_weight`) and `home_delivery_carrier_id`. Use it for the `vendors` filters of the widget. The configured `carrier_filter` applies to this list; `type=hd,pickup,box` and `cod=1` narrow it further. For a procedure with the Next.js starter, refer to [`docs/storefront-nextjs.md`](docs/storefront-nextjs.md).
+`GET /store/packeta/carriers?country=cz` returns the public carrier list (`id`, `name`, `country`, `pickup_points`, `disallows_cod`, `requires_size`, `max_weight`) and `home_delivery_carrier_id`. Use it for the `vendors` filters of the widget. The configured `carrier_filter` applies to this list. Add `type=hd,pickup,box` or `cod=1` to remove more carriers. An unknown `type` value gives 400. For a procedure with the Next.js starter, refer to [`docs/storefront-nextjs.md`](docs/storefront-nextjs.md).
 
 ## Admin
 
@@ -195,7 +210,7 @@ If you control the widget yourself, send `data` in this format. `pointToShipping
 | `POST /admin/packeta/packets/:id/refresh` | Pull the status from Packeta |
 | `POST /admin/packeta/packets/:id/cancel` | Cancel the packet at Packeta and the Medusa fulfillment |
 | `POST /admin/packeta/orders/:id/packet` | `{ items?, cod?, cod_amount?, weight_kg?, note?, deliver_on?, adult_content?, size?, number? }` |
-| `GET /admin/packeta/carriers` | Carrier feed (`?country= ?refresh=1`) |
+| `GET /admin/packeta/carriers` | Carrier feed (`?country= ?refresh=1`). `enabled` is `true` for each carrier that is a fulfillment option. |
 | `GET /admin/packeta/health` | Status of the credentials, the feed and the webhook |
 
 ## How it works

@@ -81,6 +81,26 @@ medusaIntegrationTestRunner({
 			const { data: carriers } = await api.get("/store/packeta/carriers?country=cz", store.storeHeaders)
 			expect(carriers.home_delivery_carrier_id).toBe("106")
 			expect(carriers.carriers.map((c: { id: string }) => c.id)).toEqual(["106"])
+
+			const ids = async (query: string) =>
+				(await api.get(`/store/packeta/carriers?${query}`, store.storeHeaders)).data.carriers.map(
+					(c: { id: string }) => c.id,
+				)
+			expect(await ids("type=box")).toEqual(["3060"])
+			expect(await ids("type=hd,pickup")).toEqual(["106", "131"])
+			expect(await ids("cod=1")).toEqual(["106", "131"])
+			const bad = await api
+				.get("/store/packeta/carriers?type=drone", store.storeHeaders)
+				.catch((e: { response: { status: number; data: { message: string } } }) => e.response)
+			expect(bad.status).toBe(400)
+			expect(bad.data.message).toMatch(/Unknown carrier type: drone/)
+
+			const { data: admin } = await api.get("/admin/packeta/carriers", store.adminHeaders)
+			expect(admin.carriers.map((c: { id: string; enabled: boolean }) => [c.id, c.enabled])).toEqual([
+				["106", true],
+				["131", true],
+				["3060", true],
+			])
 		})
 
 		it("validates the pickup point at checkout", async () => {

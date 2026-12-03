@@ -1,8 +1,8 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
+import { MedusaError } from "@medusajs/framework/utils"
 import { PACKETA_MODULE } from "#src/modules/packeta/index"
 import type PacketaModuleService from "#src/modules/packeta/service"
-import { applyCarrierFilter, carrierType } from "#src/providers/packeta/lib/feed"
-import type { PacketaCarrierType } from "#src/providers/packeta/types"
+import { applyCarrierFilter, parseCarrierTypes } from "#src/providers/packeta/lib/feed"
 import { str } from "#src/api/lib/packets"
 
 /**
@@ -15,21 +15,18 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
 	const packeta = req.scope.resolve<PacketaModuleService>(PACKETA_MODULE)
 	const q = req.query as Record<string, unknown>
 	const country = str(q.country)?.toLowerCase()
-	const types = str(q.type)
-		?.split(",")
-		.map((t) => t.trim())
-		.filter(Boolean) as PacketaCarrierType[] | undefined
+	const { types, invalid } = parseCarrierTypes(str(q.type) ?? "")
+	if (invalid.length) {
+		throw new MedusaError(
+			MedusaError.Types.INVALID_DATA,
+			`Unknown carrier type: ${invalid.join(", ")}. Use "hd", "pickup" or "box".`,
+		)
+	}
 	const cod = ["1", "true"].includes(String(q.cod ?? "").toLowerCase())
 	const filter = packeta.getOptions().carrier_filter
 	const all = await packeta.getFeed().carriers()
-	const carriers = applyCarrierFilter(all, filter)
-		.filter(
-			(c) =>
-				c.available &&
-				(!country || c.country === country) &&
-				(!types?.length || types.includes(carrierType(c))) &&
-				(!cod || !c.disallowsCod),
-		)
+	const carriers = applyCarrierFilter(applyCarrierFilter(all, filter), { types, cod })
+		.filter((c) => c.available && (!country || c.country === country))
 		.map((c) => ({
 			id: c.id,
 			name: c.name,

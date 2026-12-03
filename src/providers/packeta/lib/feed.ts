@@ -1,5 +1,11 @@
-import type { PacketaCarrier, PacketaCarrierFilter, PacketaCarrierType, PacketaOptions } from "../types"
-import { PACKETA_DEFAULTS } from "../types"
+import type {
+	PacketaCarrier,
+	PacketaCarrierFilter,
+	PacketaCarrierType,
+	PacketaOptions,
+	ResolvedPacketaOptions,
+} from "../types"
+import { PACKETA_CARRIER_TYPES, PACKETA_DEFAULTS } from "../types"
 
 type FeedOptions = Pick<PacketaOptions, "api_key" | "feed_base_url" | "feed_ttl_s">
 
@@ -100,6 +106,32 @@ export function applyCarrierFilter(
 		if (filter.min_max_weight_kg !== undefined && c.maxWeight < filter.min_max_weight_kg) return false
 		return true
 	})
+}
+
+/**
+ * Carriers that become `packeta-carrier-<id>` fulfillment options:
+ * `carrier_filter` first, then availability and the `enabled_carriers` list.
+ */
+export function exposedCarriers(
+	carriers: PacketaCarrier[],
+	options: Pick<ResolvedPacketaOptions, "expose_carriers" | "enabled_carriers" | "carrier_filter">,
+): PacketaCarrier[] {
+	if (!options.expose_carriers) return []
+	const enabled = options.enabled_carriers
+	return applyCarrierFilter(carriers, options.carrier_filter).filter(
+		(c) => c.available && (enabled === "all" || enabled.includes(c.id)),
+	)
+}
+
+/** Parse a comma-separated `type` query value. Returns the unknown values in `invalid`. */
+export function parseCarrierTypes(raw: string): { types: PacketaCarrierType[]; invalid: string[] } {
+	const values = raw
+		.split(",")
+		.map((t) => t.trim().toLowerCase())
+		.filter(Boolean)
+	const isType = (t: string): t is PacketaCarrierType =>
+		(PACKETA_CARRIER_TYPES as readonly string[]).includes(t)
+	return { types: values.filter(isType), invalid: values.filter((t) => !isType(t)) }
 }
 
 const PACKETA_OWN = /packeta|zásilkovna|zasilkovna/i
