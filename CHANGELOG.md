@@ -3,9 +3,11 @@
 ## 0.1.3
 
 - **Carrier filter.** The new `carrier_filter` option removes carriers by country, type (`hd`, `pickup`, `box`), cash on delivery, customs, maximum weight and ID. The filter applies to the fulfillment options, to the home-delivery carrier selection and to `GET /store/packeta/carriers`. The plugin applies `enabled_carriers` after the filter. Contribution by @Devority (#3).
-  - If `types` does not contain `hd`, the plugin does not show the "Packeta home delivery" option.
+  - If `types` does not contain `hd`, the plugin does not show the "Packeta home delivery" option. If `types` contains neither `pickup` nor `box`, the plugin does not show the "Packeta pickup point" option.
+  - For Packeta pickup points (Z-Point, Z-BOX), the plugin applies `countries` and `types`.
   - At checkout, the plugin refuses a carrier that the filter removes. This also applies to a carrier ID that the storefront sends and to shipping options that you created before you set the filter.
   - A carrier without a maximum weight in the feed stays when you set `min_max_weight_kg`.
+- **Option validation.** `enabled_carriers` must be `"all"` or a list of carrier ID strings. Before, a string such as `"106,3060"` matched parts of other carrier IDs.
   - The plugin validates all filter keys at startup. An unknown key or a value with the wrong type stops the startup with an error.
 - **Store carriers.** `GET /store/packeta/carriers` accepts `type=hd,pickup,box` and `cod=1`. These parameters also apply to `home_delivery_carrier_id`. An unknown `type` value gives 400.
 - **Admin carriers.** `GET /admin/packeta/carriers` adds `enabled` to each carrier. `enabled` is `true` if the carrier is a fulfillment option.

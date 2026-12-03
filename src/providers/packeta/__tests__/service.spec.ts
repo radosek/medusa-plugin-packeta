@@ -203,6 +203,23 @@ describe("PacketaProviderService", () => {
 			).toEqual(["packeta-pickup", "packeta-home-delivery", "packeta-return", "packeta-carrier-3060"])
 		})
 
+		it("hides the pickup option when carrier_filter.types has neither pickup nor box", async () => {
+			expect(
+				(await service({ carrier_filter: { types: ["hd"] } }).getFulfillmentOptions()).map((o) => o.id),
+			).toEqual(["packeta-home-delivery", "packeta-return", "packeta-carrier-106", "packeta-carrier-131"])
+		})
+
+		it.each([["106,3060"], [[106]]])("rejects enabled_carriers %j", (enabled_carriers) => {
+			expect(() =>
+				PacketaProviderService.validateOptions({
+					api_password: PW,
+					api_key: KEY,
+					eshop: "s",
+					enabled_carriers: enabled_carriers as never,
+				}),
+			).toThrow(/enabled_carriers/)
+		})
+
 		it("hides home delivery when carrier_filter.types excludes hd", async () => {
 			expect(
 				(await service({ carrier_filter: { types: ["pickup", "box"] } }).getFulfillmentOptions()).map(
@@ -464,6 +481,40 @@ describe("PacketaProviderService", () => {
 				ctx("cz"),
 			)
 			expect(out).toMatchObject({ kind: "hd", carrier_id: "106" })
+		})
+
+		it("applies carrier_filter countries and types to Packeta's own points", async () => {
+			const s = (filter: Record<string, unknown>) =>
+				service({ carrier_filter: filter, validate_pickup_point: false })
+			const zbox = { point_id: "79", point: { id: "79", country: "cz", group: "zbox" } }
+			const zpoint = { point_id: "80", point: { id: "80", country: "sk", group: "" } }
+			await expect(
+				s({ types: ["pickup"] }).validateFulfillmentData({ id: "packeta-pickup" }, zbox, ctx("cz")),
+			).rejects.toThrow(/79 \(CZ, box\) is not allowed/)
+			await expect(
+				s({ countries: ["cz"] }).validateFulfillmentData({ id: "packeta-pickup" }, zpoint, ctx("sk")),
+			).rejects.toThrow(/80 \(SK, pickup\) is not allowed/)
+			await expect(
+				s({ countries: ["cz"], types: ["box"] }).validateFulfillmentData(
+					{ id: "packeta-pickup" },
+					zbox,
+					ctx("cz"),
+				),
+			).resolves.toMatchObject({ kind: "pickup", point_id: "79" })
+		})
+
+		it("uses the carrier stored on the option when the feed is down", async () => {
+			installFetch({ "/carrier/json": () => new Response("nope", { status: 500 }) })
+			await expect(
+				service({
+					carrier_filter: { exclude_ids: ["3060"] },
+					validate_pickup_point: false,
+				}).validateFulfillmentData(
+					{ id: "packeta-carrier-3060", carrier_id: "3060", country: "pl", pickup_points: true },
+					{ carrier_id: "3060", carrier_pickup_point_id: "BIA10M" },
+					ctx("pl"),
+				),
+			).rejects.toThrow(/\(3060\) is not allowed/)
 		})
 
 		it("lets carrier_filter narrow the HD auto-pick", async () => {

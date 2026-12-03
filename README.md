@@ -129,7 +129,9 @@ The prices are flat Medusa prices. Packeta has no price API.
 | `min_max_weight_kg` | `number` | Its maximum weight is this value (kg) or more. A carrier without a maximum weight in the feed stays. |
 | `exclude_ids` | `string[]` | Its ID is not in the list. |
 
-If `types` does not contain `hd`, the plugin does not show the "Packeta home delivery" option. The plugin stops at startup if a key is unknown or a value has the wrong type.
+The rules apply at checkout too. The plugin refuses a carrier that the filter removes, also if the storefront sends its ID. For Packeta pickup points (Z-Point, Z-BOX), the plugin applies `countries` and `types` (a Z-BOX is `box`, a Z-Point is `pickup`).
+
+If `types` does not contain `hd`, the plugin does not show the "Packeta home delivery" option. If `types` contains neither `pickup` nor `box`, the plugin does not show the "Packeta pickup point" option. The plugin stops at startup if a key is unknown or a value has the wrong type.
 
 ### Environment
 

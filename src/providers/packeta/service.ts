@@ -26,6 +26,7 @@ import {
 	type PacketaAdditionalData,
 	type PacketaAddressSnapshot,
 	type PacketaCarrier,
+	type PacketaCarrierType,
 	type PacketaFulfillmentData,
 	type PacketaFulfillmentOption,
 	type PacketaKind,
@@ -77,13 +78,12 @@ class PacketaProviderService extends AbstractFulfillmentProviderService {
 	/* ---------------------------------------------------------------- */
 
 	async getFulfillmentOptions(): Promise<FulfillmentOption[]> {
-		// Home delivery auto-picks a feed carrier, so a filter without "hd" leaves it nothing to pick.
+		// Hide the generic options that carrier_filter.types leaves with nothing to deliver.
 		const types = this.options_.carrier_filter?.types
+		const allows = (...t: PacketaCarrierType[]) => !types?.length || t.some((x) => types.includes(x))
 		const options: PacketaFulfillmentOption[] = [
-			{ id: OPTION_PICKUP, name: "Packeta pickup point" },
-			...(types?.length && !types.includes("hd")
-				? []
-				: [{ id: OPTION_HOME_DELIVERY, name: "Packeta home delivery" }]),
+			...(allows("pickup", "box") ? [{ id: OPTION_PICKUP, name: "Packeta pickup point" }] : []),
+			...(!allows("hd") ? [] : [{ id: OPTION_HOME_DELIVERY, name: "Packeta home delivery" }]),
 			{ id: OPTION_RETURN, name: "Packeta return (claim assistant)", is_return: true },
 		]
 		if (!this.options_.expose_carriers) return options
@@ -160,7 +160,7 @@ class PacketaProviderService extends AbstractFulfillmentProviderService {
 		// Home delivery
 		let carrierId = carrierOption?.id ?? (input.carrier_id ? String(input.carrier_id) : undefined)
 		if (carrierId) {
-			await this.assertCarrierAllowed(carrierId)
+			await this.assertCarrierAllowed(carrierId, carrierOption)
 		} else {
 			if (!country) {
 				throw new MedusaError(
@@ -220,7 +220,7 @@ class PacketaProviderService extends AbstractFulfillmentProviderService {
 				)
 			}
 		}
-		if (external && carrierId) await this.assertCarrierAllowed(carrierId)
+		if (external && carrierId) await this.assertCarrierAllowed(carrierId, carrierOption)
 
 		let point: PacketaPointSnapshot = {
 			...snap,
@@ -258,6 +258,7 @@ class PacketaProviderService extends AbstractFulfillmentProviderService {
 			}
 		}
 		if (!point.country && country) point.country = country
+		if (!external) this.assertPacketaPointAllowed(point)
 
 		return {
 			...stripKnown(input as PacketaShippingMethodInput & Record<string, unknown>),
@@ -281,17 +282,37 @@ class PacketaProviderService extends AbstractFulfillmentProviderService {
 
 	/**
 	 * A carrier that `carrier_filter` removes is refused even if the storefront
-	 * names it or an older shipping option still points to it. Unknown carriers
-	 * and an unavailable feed keep the previous behavior.
+	 * names it or an older shipping option still points to it. Without the feed,
+	 * the carrier stored on the shipping option is used; an unknown carrier
+	 * keeps the previous behavior.
 	 */
-	private async assertCarrierAllowed(carrierId: string): Promise<void> {
+	private async assertCarrierAllowed(carrierId: string, fallback?: PacketaCarrier): Promise<void> {
 		const filter = this.options_.carrier_filter
 		if (!filter) return
-		const carrier = await this.feed_.carrier(carrierId).catch(() => undefined)
+		const carrier =
+			(await this.feed_.carrier(carrierId).catch(() => undefined)) ??
+			(fallback?.id === carrierId ? fallback : undefined)
 		if (carrier && !applyCarrierFilter([carrier], filter).length) {
 			throw new MedusaError(
 				MedusaError.Types.INVALID_DATA,
 				`Packeta carrier ${carrier.name} (${carrier.id}) is not allowed by the carrier_filter option.`,
+			)
+		}
+	}
+
+	/** Packeta's own points (Z-Point, Z-BOX) are not feed carriers: apply the country and type rules. */
+	private assertPacketaPointAllowed(point: PacketaPointSnapshot): void {
+		const filter = this.options_.carrier_filter
+		if (!filter) return
+		const countries = filter.countries?.map((c) => c.toLowerCase())
+		const type: PacketaCarrierType = /box/i.test(point.group ?? "") ? "box" : "pickup"
+		const refused =
+			(countries?.length && point.country && !countries.includes(point.country)) ||
+			(filter.types?.length && !filter.types.includes(type))
+		if (refused) {
+			throw new MedusaError(
+				MedusaError.Types.INVALID_DATA,
+				`Packeta pickup point ${point.id ?? ""} (${point.country?.toUpperCase() ?? "?"}, ${type}) is not allowed by the carrier_filter option.`,
 			)
 		}
 	}
@@ -583,6 +604,17 @@ export function validatePacketaOptions(options: PacketaOptions): void {
 		throw new MedusaError(
 			MedusaError.Types.INVALID_DATA,
 			`Packeta \`label_format\` must be one of: ${PACKETA_LABEL_FORMATS.join(", ")}.`,
+		)
+	}
+	const enabled: unknown = options.enabled_carriers
+	if (
+		enabled !== undefined &&
+		enabled !== "all" &&
+		!(Array.isArray(enabled) && enabled.every((id) => typeof id === "string"))
+	) {
+		throw new MedusaError(
+			MedusaError.Types.INVALID_DATA,
+			'Packeta `enabled_carriers` must be "all" or a list of carrier ID strings, for example ["106", "3060"].',
 		)
 	}
 	validateCarrierFilter(options.carrier_filter)
