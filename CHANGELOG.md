@@ -8,6 +8,7 @@
 - **Store carriers.** `GET /store/packeta/carriers` accepts `type=hd,pickup,box` and `cod=1`. An unknown `type` value gives 400.
 - **Admin carriers.** `GET /admin/packeta/carriers` adds `enabled` to each carrier. `enabled` is `true` if the carrier is a fulfillment option.
 - **Admin.** The "Create packet" drawer has a title and a description for screen readers.
+- **README.** Shorter introduction and Features section. A new note gives the supported Medusa and Node.js versions.
 - **Tests.** The plugin is tested with Medusa 2.23.2 (Node 26) and with Medusa 2.21.2 (Node 20). The peer dependencies did not change.
 
 ## 0.1.2

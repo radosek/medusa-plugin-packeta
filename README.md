@@ -6,15 +6,7 @@
 
 [![npm](https://img.shields.io/npm/v/medusa-plugin-packeta.svg)](https://www.npmjs.com/package/medusa-plugin-packeta) [![CI](https://github.com/radosek/medusa-plugin-packeta/actions/workflows/ci.yml/badge.svg)](https://github.com/radosek/medusa-plugin-packeta/actions/workflows/ci.yml) [![license](https://img.shields.io/npm/l/medusa-plugin-packeta.svg)](LICENSE)
 
-This plugin is a [Packeta](https://www.packeta.com/) (Zásilkovna) fulfillment provider for **Medusa v2**. It supports these functions:
-
-- Pickup points: Z-Point, Z-BOX and pickup points of external carriers.
-- Home delivery through the Packeta carrier network in Europe.
-- Cash on delivery (COD).
-- Labels in PDF or ZPL, from Packeta or from the carrier.
-- Push tracking.
-- Returns through the Packeta claim assistant.
-- An admin UI and a helper for the storefront widget.
+This plugin is a [Packeta](https://www.packeta.com/) (Zásilkovna) fulfillment provider for **Medusa v2**. It supports pickup points, home delivery, cash on delivery, labels, push tracking and returns. It has an admin UI and a helper for the storefront widget.
 
 > **Disclaimer:** This plugin is an unofficial integration from the community. It is **not affiliated with, endorsed by, or maintained by Packeta s.r.o. / Zásilkovna s.r.o.** "Packeta", "Zásilkovna" and their logos are trademarks of their owners. This document uses them only to identify the service that the plugin connects to.
 
@@ -34,9 +26,7 @@ This plugin is a [Packeta](https://www.packeta.com/) (Zásilkovna) fulfillment p
 - **Tracking.** A signed push tracking webhook (`/hooks/packeta`) and a polling job as a fallback. The statuses mark the Medusa fulfillment as shipped or delivered.
 - **Cancel.** You can cancel a packet and its fulfillment before Packeta receives the packet.
 - **Returns.** A return creates a claim assistant packet with a drop-off password.
-- **Admin UI** (English and Czech).
-  - A card on the order page shows status, destination, COD and labels. It has the actions Refresh, Cancel and "Create packet". "Create packet" can split an order into more than one packet.
-  - The `/packeta` page shows all packets with filters, bulk label print and the integration health.
+- **Admin UI** (English and Czech). A card on the order page and a `/packeta` page. Refer to Admin.
 - **Storefront helper** `medusa-plugin-packeta/widget`. This helper wraps Packeta widget v6 and the home delivery widget. It has no dependencies. It returns the exact `data` that this provider expects.
 - No runtime dependencies (only fetch and `node:crypto`).
 
@@ -45,6 +35,8 @@ This plugin is a [Packeta](https://www.packeta.com/) (Zásilkovna) fulfillment p
 ```bash
 bun add medusa-plugin-packeta   # or npm / yarn / pnpm
 ```
+
+The plugin supports Medusa 2.x and Node.js 20.19 or later. It is tested with Medusa 2.21.2 (Node.js 20) and Medusa 2.23.2 (Node.js 26).
 
 ## Configure
 
