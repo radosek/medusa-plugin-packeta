@@ -21,7 +21,6 @@ const ENV = {
 Object.assign(process.env, ENV)
 
 medusaIntegrationTestRunner({
-	inApp: true,
 	env: ENV,
 	testSuite: ({ api, getContainer }) => {
 		let mock: MockPacketa
