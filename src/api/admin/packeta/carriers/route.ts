@@ -16,6 +16,6 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
 	const country = str(q.country)?.toLowerCase()
 	const all = (await packeta.getFeed().carriers()).filter((c) => !country || c.country === country)
 	const enabledIds = new Set(exposedCarriers(all, packeta.getOptions()).map((c) => c.id))
-	const carriers = all.map((c) => ({ ...c, enabled: enabledIds.has(c.id) }))
+	const carriers = all.map((c) => Object.assign({}, c, { enabled: enabledIds.has(c.id) }))
 	res.json({ carriers, count: carriers.length })
 }

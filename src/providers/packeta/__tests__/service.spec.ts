@@ -61,6 +61,9 @@ function service(extra: Record<string, unknown> = {}) {
 	)
 }
 
+const unvalidated = (filter: Record<string, unknown>) =>
+	service({ carrier_filter: filter, validate_pickup_point: false })
+
 const ctx = (country = "cz") =>
 	({
 		id: "cart_1",
@@ -484,18 +487,20 @@ describe("PacketaProviderService", () => {
 		})
 
 		it("applies carrier_filter countries and types to Packeta's own points", async () => {
-			const s = (filter: Record<string, unknown>) =>
-				service({ carrier_filter: filter, validate_pickup_point: false })
 			const zbox = { point_id: "79", point: { id: "79", country: "cz", group: "zbox" } }
 			const zpoint = { point_id: "80", point: { id: "80", country: "sk", group: "" } }
 			await expect(
-				s({ types: ["pickup"] }).validateFulfillmentData({ id: "packeta-pickup" }, zbox, ctx("cz")),
+				unvalidated({ types: ["pickup"] }).validateFulfillmentData({ id: "packeta-pickup" }, zbox, ctx("cz")),
 			).rejects.toThrow(/79 \(CZ, box\) is not allowed/)
 			await expect(
-				s({ countries: ["cz"] }).validateFulfillmentData({ id: "packeta-pickup" }, zpoint, ctx("sk")),
+				unvalidated({ countries: ["cz"] }).validateFulfillmentData(
+					{ id: "packeta-pickup" },
+					zpoint,
+					ctx("sk"),
+				),
 			).rejects.toThrow(/80 \(SK, pickup\) is not allowed/)
 			await expect(
-				s({ countries: ["cz"], types: ["box"] }).validateFulfillmentData(
+				unvalidated({ countries: ["cz"], types: ["box"] }).validateFulfillmentData(
 					{ id: "packeta-pickup" },
 					zbox,
 					ctx("cz"),

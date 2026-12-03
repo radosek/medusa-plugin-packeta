@@ -126,15 +126,16 @@ export function exposedCarriers(
 	)
 }
 
+const isCarrierType = (t: string): t is PacketaCarrierType =>
+	(PACKETA_CARRIER_TYPES as readonly string[]).includes(t)
+
 /** Parse a comma-separated `type` query value. Returns the unknown values in `invalid`. */
 export function parseCarrierTypes(raw: string): { types: PacketaCarrierType[]; invalid: string[] } {
 	const values = raw
 		.split(",")
 		.map((t) => t.trim().toLowerCase())
 		.filter(Boolean)
-	const isType = (t: string): t is PacketaCarrierType =>
-		(PACKETA_CARRIER_TYPES as readonly string[]).includes(t)
-	return { types: values.filter(isType), invalid: values.filter((t) => !isType(t)) }
+	return { types: values.filter(isCarrierType), invalid: values.filter((t) => !isCarrierType(t)) }
 }
 
 const PACKETA_OWN = /packeta|zásilkovna|zasilkovna/i
