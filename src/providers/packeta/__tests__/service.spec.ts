@@ -503,6 +503,34 @@ describe("PacketaProviderService", () => {
 			).resolves.toMatchObject({ kind: "pickup", point_id: "79" })
 		})
 
+		it("decides on Packeta's validated point, not on what the storefront claims", async () => {
+			// The default validate mock answers: Z-BOX in CZ.
+			const spoofed = { point_id: "79", point: { id: "79", country: "sk", group: "" } }
+			await expect(
+				service({ carrier_filter: { types: ["pickup"] } }).validateFulfillmentData(
+					{ id: "packeta-pickup" },
+					spoofed,
+					ctx("sk"),
+				),
+			).rejects.toThrow(/79 \(CZ, box\) is not allowed/)
+			await expect(
+				service({ carrier_filter: { countries: ["sk"] } }).validateFulfillmentData(
+					{ id: "packeta-pickup" },
+					spoofed,
+					ctx("sk"),
+				),
+			).rejects.toThrow(/79 \(CZ, box\) is not allowed/)
+		})
+
+		it("refuses a Packeta point without a country when carrier_filter.countries is set", async () => {
+			await expect(
+				service({
+					carrier_filter: { countries: ["cz"] },
+					validate_pickup_point: false,
+				}).validateFulfillmentData({ id: "packeta-pickup" }, { point_id: "79" }, ctx("")),
+			).rejects.toThrow(/79 \(\?, pickup\) is not allowed/)
+		})
+
 		it("uses the carrier stored on the option when the feed is down", async () => {
 			installFetch({ "/carrier/json": () => new Response("nope", { status: 500 }) })
 			await expect(

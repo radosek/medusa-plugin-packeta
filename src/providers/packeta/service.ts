@@ -230,6 +230,8 @@ class PacketaProviderService extends AbstractFulfillmentProviderService {
 			type: external ? "external" : "internal",
 		}
 
+		// Values that Packeta returned, as opposed to what the storefront sent.
+		let verified: { country?: string; group?: string } = {}
 		if (this.options_.validate_pickup_point) {
 			const result = await validatePickupPoint(
 				this.options_,
@@ -245,6 +247,10 @@ class PacketaProviderService extends AbstractFulfillmentProviderService {
 					throw new MedusaError(MedusaError.Types.INVALID_DATA, `Packeta pickup point rejected: ${why}`)
 				}
 				const vp = result.point
+				verified = {
+					country: (vp?.address?.country ?? vp?.country)?.toLowerCase(),
+					group: vp?.group,
+				}
 				point = {
 					...point,
 					name: point.name ?? vp?.name,
@@ -258,7 +264,13 @@ class PacketaProviderService extends AbstractFulfillmentProviderService {
 			}
 		}
 		if (!point.country && country) point.country = country
-		if (!external) this.assertPacketaPointAllowed(point)
+		if (!external) {
+			this.assertPacketaPointAllowed({
+				id: point.id,
+				country: verified.country ?? point.country?.toLowerCase(),
+				group: verified.group ?? point.group,
+			})
+		}
 
 		return {
 			...stripKnown(input as PacketaShippingMethodInput & Record<string, unknown>),
@@ -301,13 +313,13 @@ class PacketaProviderService extends AbstractFulfillmentProviderService {
 	}
 
 	/** Packeta's own points (Z-Point, Z-BOX) are not feed carriers: apply the country and type rules. */
-	private assertPacketaPointAllowed(point: PacketaPointSnapshot): void {
+	private assertPacketaPointAllowed(point: { id?: string; country?: string; group?: string }): void {
 		const filter = this.options_.carrier_filter
 		if (!filter) return
 		const countries = filter.countries?.map((c) => c.toLowerCase())
 		const type: PacketaCarrierType = /box/i.test(point.group ?? "") ? "box" : "pickup"
 		const refused =
-			(countries?.length && point.country && !countries.includes(point.country)) ||
+			(countries?.length && !(point.country && countries.includes(point.country))) ||
 			(filter.types?.length && !filter.types.includes(type))
 		if (refused) {
 			throw new MedusaError(
